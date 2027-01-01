@@ -16,7 +16,7 @@
 
 	<script>
 		window.onload = () => {
-			setupWheel();
+			setupReel();
 		};
 	</script>
 	
@@ -39,7 +39,7 @@
 			background: radial-gradient(circle, var(--dot) 1.5px, transparent 1.6px) 0 0 / 22px 22px var(--bg);
 		}
 
-		/* 한 화면: 제목 → 판 → 버튼 */
+		/* 한 화면: 제목 → 기계 → 버튼 */
 		.stage {
 			min-height: 100svh;
 			display: flex;
@@ -58,26 +58,116 @@
 		}
 		.title span { color: var(--accent-ink); }
 
-		/* 판 + 가운데 화살표 (화면 높이에도 맞춤) */
-		.wheel-wrap {
+		/* 기계 몸통 (오른쪽 여백 = 레버 자리, 칸 높이는 화면 높이에도 맞춤) */
+		.machine {
+			--row: clamp(56px, 15svh, 120px);
 			position: relative;
-			width: min(600px, 92vw, 100svh - 232px);
-			aspect-ratio: 1;
+			width: min(620px, 100% - 52px);
+			margin-right: 52px;
+			padding: clamp(16px, 4vw, 28px);
+			background: var(--accent);
+			border: 4px solid var(--ink);
+			border-radius: 32px;
+			box-shadow: 7px 9px 0 var(--ink);
 		}
-		.wheel-wrap canvas {
-			display: block;
-			width: 100%;
-			height: 100%;
-			filter: drop-shadow(7px 9px 0 var(--ink));   /* box-shadow는 원 가장자리에 틈이 보여서 */
+
+		/* 릴 창 (위·가운데·아래 세 칸) */
+		.reel-window {
+			position: relative;
+			height: calc(var(--row) * 3 + 8px);   /* 8px = 위아래 테두리 */
+			overflow: hidden;
+			background: var(--paper);
+			border: 4px solid var(--ink);
+			border-radius: 18px;
 		}
-		.wheel-arrow {
+		/* 위아래 칸을 어둡게 해서 둥근 릴처럼 보이게 */
+		.reel-window::after {
+			content: '';
 			position: absolute;
 			inset: 0;
-			width: 100%;
-			height: 100%;
-			pointer-events: none;
-			filter: drop-shadow(3px 4px 0 rgba(31,37,71,.3));
+			background: linear-gradient(rgba(31,37,71,.5), transparent 33%, transparent 67%, rgba(31,37,71,.5));
 		}
+		.reel-strip { will-change: transform; }
+		.reel-row {
+			height: var(--row);
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-size: clamp(1.3rem, 6vw, 2.5rem);
+			font-weight: bold;
+			white-space: nowrap;
+			border-bottom: 3px solid var(--ink);
+		}
+		/* 당첨선 (가운데 칸 테두리 + 양옆 화살표) */
+		.reel-line {
+			position: absolute;
+			z-index: 1;
+			top: calc(var(--row) - 3px);
+			left: 0;
+			right: 0;
+			height: calc(var(--row) + 3px);
+			border: 5px solid var(--accent-ink);
+		}
+		.reel-line::before,
+		.reel-line::after {
+			content: '';
+			position: absolute;
+			top: calc(50% - 11px);
+			border: 11px solid transparent;
+		}
+		.reel-line::before { left: 0;  border-left-color: var(--accent-ink);  border-right: 0; }
+		.reel-line::after  { right: 0; border-right-color: var(--accent-ink); border-left: 0; }
+		@keyframes reelHit {
+			50% { background: rgba(255,255,255,.75); }
+		}
+		.reel-line.hit { animation: reelHit .25s 2; }
+
+		/* 레버 (누르면 손잡이가 아래로 내려갔다 올라옴) */
+		.lever {
+			position: absolute;
+			left: 100%;
+			top: calc(50% - 100px);
+			width: 52px;
+			height: 200px;
+			padding: 0;
+			background: none;
+			border: none;
+		}
+		.lever::before {   /* 몸통에 붙은 받침 */
+			content: '';
+			position: absolute;
+			left: 4px;
+			top: 78px;
+			width: 30px;
+			height: 44px;
+			background: var(--ink);
+			border-radius: 0 12px 12px 0;
+		}
+		.lever-arm,
+		.lever-ball {
+			position: absolute;
+			transition: transform .25s ease-in-out;
+		}
+		.lever-arm {
+			left: 21px;
+			top: 22px;
+			width: 10px;
+			height: 78px;
+			background: var(--ink);
+			transform-origin: bottom;
+		}
+		.lever-ball {
+			left: 8px;
+			top: 4px;
+			width: 36px;
+			height: 36px;
+			background: var(--accent);
+			border: 4px solid var(--ink);
+			border-radius: 50%;
+		}
+		.lever.pulled .lever-arm  { transform: scaleY(-1); }
+		.lever.pulled .lever-ball { transform: translateY(156px); }
+		.lever:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; border-radius: 12px; }
 
 		.spin-btn {
 			padding: 12px 64px;
@@ -137,16 +227,7 @@
 		}
 		.bubble::before { left: 22%; bottom: -30px; border-width: 30px 26px 0 0; }
 		.bubble::after  { left: calc(22% + 3px); bottom: -22px; border-width: 22px 19px 0 0; border-top-color: var(--bubble); }
-		.bubble-tag {
-			display: inline-block;
-			padding: 5px 16px;
-			font-size: 1.05rem;
-			background: var(--paper);
-			border: 2px solid var(--ink);
-			border-radius: 999px;
-		}
 		.bubble-question {
-			margin-top: 18px;
 			font-family: 'Jua', SB_Gothic, sans-serif;
 			font-size: clamp(1.9rem, 6vw, 2.6rem);
 			line-height: 1.25;
@@ -171,25 +252,23 @@
 
 <body>
 
-	<!-- ====== 돌림판 섹션 ====== -->
+	<!-- ====== 슬롯머신 섹션 ====== -->
 	<main class="stage">
 		<h1 class="title">행복<span>톡톡</span> 이야기</h1>
 
-		<!-- 판(고정) + 가운데 화살표(회전) -->
-		<div class="wheel-wrap">
-			<canvas id="wheelCanvas"></canvas>
-			<!-- 화살표 (viewBox = 판 좌표 600×600) -->
-			<svg class="wheel-arrow" viewBox="0 0 600 600">
-				<g id="wheelArrow">
-					<path d="M300 146 L330 214 L309 205 L309 346 L291 346 L291 205 L270 214 Z"
-					      fill="#1F2547" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
-				</g>
-				<circle cx="300" cy="300" r="30" fill="#fff" stroke="#1F2547" stroke-width="5"/>
-				<circle cx="300" cy="300" r="10" fill="#FF6B5B"/>
-			</svg>
+		<!-- 릴 창 + 레버 -->
+		<div class="machine">
+			<div class="reel-window">
+				<div class="reel-strip" id="reelStrip"></div>
+				<div class="reel-line" id="reelLine"></div>
+			</div>
+			<button id="lever" class="lever" aria-label="레버 당기기" onclick="spinReel()">
+				<span class="lever-arm"></span>
+				<span class="lever-ball"></span>
+			</button>
 		</div>
 
-		<button id="spinBtn" class="spin-btn" onclick="spinWheel()" disabled>돌리기</button>
+		<button id="spinBtn" class="spin-btn" onclick="spinReel()">돌리기</button>
 	</main>
 
 	<!-- ====== 결과 모달 (말풍선) ====== -->
@@ -197,7 +276,6 @@
 		<div class="modal-dialog modal-dialog-centered">
 			<div class="modal-content">
 				<div class="bubble" id="resultBubble">
-					<div class="bubble-tag" id="resultTag"></div>
 					<div class="bubble-question" id="resultQuestion"></div>
 					<button class="bubble-close" data-bs-dismiss="modal">닫기</button>
 				</div>
@@ -205,186 +283,102 @@
 		</div>
 	</div>
 
-	<!-- ====== 돌림판 스크립트 ====== -->
+	<!-- ====== 슬롯머신 스크립트 ====== -->
 	<script>
-		/* ── 상태 변수 ── */
-		let wAngle    = 0;   // 화살표 각도 (12시 기준 시계방향, 라디안)
-		let wSpinning = false;
-
-		/* ── 칸 목록 (0번이 12시, 시계방향) ── label: 칸 이름, lines: 판에 쓰는 줄, question: 말풍선 질문 ── */
-		const W_ITEMS = [
-			{ color: '#FFB3A7', label: '신심의 좋은 점',     lines: ['신심의', '좋은 점'],     question: '신심을 하면 좋은 점은?' },          // 연어
-			{ color: '#FFE08A', label: '올해 아쉬운 일',     lines: ['올해', '아쉬운 일'],     question: '올해 아쉬운 일이 있을까요?' },      // 버터
-			{ color: '#A6E3C4', label: '최근 들은 칭찬',     lines: ['최근 들은', '칭찬'],     question: '최근에 들었던 칭찬 한 가지' },      // 민트
-			{ color: '#A9CCFF', label: '2027년 목표',        lines: ['2027년', '목표'],        question: '2027년 원단 목표 1가지' },          // 하늘
-			{ color: '#D3BDFF', label: '올해 체험/에피소드', lines: ['올해 체험/', '에피소드'], question: '올해 미니 체험담 또는 에피소드' }, // 라벤더
-			{ color: '#FFC59A', label: '일만청년근행회란?',  lines: ['일만청년', '근행회란?'], question: '일만청년근행회란?' },             // 살구
-			{ color: '#9EE0E6', label: '신·행·학 중 최애',   lines: ['신·행·학', '중 최애'],   question: '신·행·학 중 가장 좋아하는 것은?' }, // 아쿠아
-			{ color: '#FFADD2', label: '신조어 맞히기',      lines: ['신조어', '맞히기'],      question: '신조어 뜻 맞히기' },                // 분홍
-			{ color: '#C8E89A', label: '나의 인간혁명',      lines: ['나의', '인간혁명'],      question: '나의 인간혁명 1가지 소개' },        // 연두
+		/* ── 칸 목록 (릴 위에서 아래 순서) ── */
+		const R_ITEMS = [
+			{ color: '#FFB3A7', label: '27년 학회 슬로건' },      // 연어
+			{ color: '#FFE08A', label: '나의 청년은?' },          // 버터
+			{ color: '#A6E3C4', label: '넌센스 퀴즈' },           // 민트
+			{ color: '#A9CCFF', label: '정미년은 무슨 띠?' },     // 하늘
+			{ color: '#D3BDFF', label: '스피치 낭독' },           // 라벤더
+			{ color: '#FFC59A', label: '원단 기원' },             // 살구
+			{ color: '#9EE0E6', label: '나의 어서 한 구절' },     // 아쿠아
 		];
+		const R_COUNT = R_ITEMS.length;
+		const R_ROWS  = R_COUNT + 3;   // 이음매가 안 보이게 앞에 1칸, 뒤에 2칸 더 붙임
 
-		/* 판 치수 (논리 px, 화살표 SVG viewBox와 같음) */
-		const W_SIZE     = 600;
-		const W_R        = 292;   // 칸 반지름
-		const W_TEXT_IN  = 164;   // 글귀 안쪽 한계 (화살표 끝 154 + 여유)
-		const W_TEXT_OUT = 280;   // 글귀 바깥 한계
-		const W_TEXT_PAD = 8;     // 칸 경계선과 글귀 사이 여백
-		const W_FONT_MAX = 32;
-		const W_LINE_H   = 1.2;
-		const W_INK      = '#1F2547';   // CSS --ink 와 같은 값 (캔버스는 CSS 변수를 못 씀)
+		/* ── 상태 변수 ── */
+		let rPos      = 0;   // 당첨선에 걸린 칸 번호 (도는 중에는 소수)
+		let rSpinning = false;
 
-		/* ── 돌림판 구성 ── */
-		function setupWheel() {
-			/* 글꼴 로드 후 그리기 (판은 한 번만 그리므로 기본 글꼴로 굳지 않게) */
-			document.fonts.load(labelFont(W_FONT_MAX)).then(() => {
-				drawWheel();
-				document.getElementById('spinBtn').disabled = false;
-			});
-		}
-
-		function labelFont(size) {
-			return `bold ${size}px 'SB_Gothic', Arial, sans-serif`;
-		}
-
-		/* ── 캔버스 그리기 (판 고정) ── */
-		function drawWheel() {
-			const canvas = document.getElementById('wheelCanvas');
-			const dpr    = window.devicePixelRatio;
-			canvas.width  = W_SIZE * dpr;
-			canvas.height = W_SIZE * dpr;
-
-			const ctx   = canvas.getContext('2d');
-			const c     = W_SIZE / 2;
-			const n     = W_ITEMS.length;
-			const slice = (2 * Math.PI) / n;
-			ctx.scale(dpr, dpr);
-
-			/* 바깥 테두리 원 */
-			ctx.beginPath();
-			ctx.arc(c, c, c, 0, 2 * Math.PI);
-			ctx.fillStyle = W_INK;
-			ctx.fill();
-
-			/* 칸 그리기 (i번 칸 중심 = 12시에서 i × slice) */
-			W_ITEMS.forEach((item, i) => {
-				const sa = i * slice - slice / 2 - Math.PI / 2;
-				ctx.beginPath();
-				ctx.moveTo(c, c);
-				ctx.arc(c, c, W_R, sa, sa + slice);
-				ctx.closePath();
-				ctx.fillStyle = item.color;
-				ctx.fill();
-				ctx.strokeStyle = W_INK;
-				ctx.lineWidth   = 3;
-				ctx.lineJoin    = 'round';
-				ctx.stroke();
-			});
-
-			/* 글귀 (가로쓰기, 전 칸 같은 글자 크기) */
-			const fit = fitLabels(ctx, slice);
-			const lh  = fit.size * W_LINE_H;
-			ctx.font         = labelFont(fit.size);
-			ctx.textAlign    = 'center';
-			ctx.textBaseline = 'middle';
-			ctx.fillStyle    = W_INK;
-			W_ITEMS.forEach((item, i) => {
-				const x = c + fit.dist[i] * Math.sin(i * slice);
-				const y = c - fit.dist[i] * Math.cos(i * slice);
-				item.lines.forEach((line, k) => {
-					ctx.fillText(line, x, y + (k - (item.lines.length - 1) / 2) * lh);
-				});
-			});
-		}
-
-		/* 모든 글귀가 칸 안에 드는 가장 큰 글자 크기 + 칸별 글귀 중심 거리 */
-		function fitLabels(ctx, slice) {
-			for (let size = W_FONT_MAX; ; size--) {
-				ctx.font = labelFont(size);
-				const dist = W_ITEMS.map((item, i) => {
-					const w  = Math.max(...item.lines.map(s => ctx.measureText(s).width));
-					const h  = item.lines.length * size * W_LINE_H;
-					const ok = [];
-					for (let d = W_TEXT_IN; d <= W_TEXT_OUT; d++) {
-						if (boxFits(i * slice, slice / 2, d, w, h)) {
-							ok.push(d);
-						}
-					}
-					return ok.length ? (ok[0] + ok[ok.length - 1]) / 2 : null;   // 들어가는 구간의 가운데
-				});
-				if (dist.every(d => d !== null)) {
-					return { size, dist };
-				}
+		/* ── 릴 구성 ── */
+		function setupReel() {
+			const strip = document.getElementById('reelStrip');
+			for (let i = 0; i < R_ROWS; i++) {
+				const item = R_ITEMS[(i + R_COUNT - 1) % R_COUNT];   // 맨 위는 마지막 칸
+				const row  = document.createElement('div');
+				row.className        = 'reel-row';
+				row.style.background = item.color;
+				row.textContent      = item.label;
+				strip.append(row);
 			}
+			drawReel();
 		}
 
-		/* 글귀 상자(w×h)를 칸 중심선 위 거리 d에 놓을 때 칸 안에 드는지 */
-		function boxFits(th, half, d, w, h) {
-			const x0 = d * Math.sin(th) - w / 2, x1 = x0 + w;
-			const y0 = -d * Math.cos(th) - h / 2, y1 = y0 + h;
-
-			/* 안쪽: 상자에서 판 중심과 가장 가까운 점이 화살표 끝 밖 */
-			const near = Math.hypot(Math.min(Math.max(0, x0), x1), Math.min(Math.max(0, y0), y1));
-
-			/* 바깥·양옆: 네 모서리가 테두리 안, 칸 경계선에서 여백 이상 */
-			return near >= W_TEXT_IN && [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].every(([x, y]) => {
-				const r   = Math.hypot(x, y);
-				const off = Math.atan2(x, -y) - th;
-				const gap = r * Math.sin(half - Math.abs(Math.atan2(Math.sin(off), Math.cos(off))));
-				return r <= W_TEXT_OUT && gap >= W_TEXT_PAD;
-			});
+		/* 릴 위치 반영 (rPos번 칸이 가운데 줄에 오게) */
+		function drawReel() {
+			const pos = ((rPos % R_COUNT) + R_COUNT) % R_COUNT;
+			document.getElementById('reelStrip').style.transform = `translateY(${-pos / R_ROWS * 100}%)`;
 		}
 
-		/* 화살표 회전 */
-		function drawArrow(angle) {
-			document.getElementById('wheelArrow').setAttribute('transform', `rotate(${angle * 180 / Math.PI} 300 300)`);
-		}
+		/* ── 돌리기 (릴이 위에서 아래로 흐름) ── */
+		function spinReel() {
+			if (rSpinning) return;
+			rSpinning = true;
 
-		/* ── 돌리기 (가운데 화살표 회전) ── */
-		function spinWheel() {
-			if (wSpinning) return;
-			wSpinning = true;
-
-			const btn = document.getElementById('spinBtn');
-			btn.disabled = true;
+			const btn   = document.getElementById('spinBtn');
+			const lever = document.getElementById('lever');
+			btn.disabled    = true;
 			btn.textContent = '돌아가는 중…';
+			lever.classList.add('pulled');
+			setTimeout(() => lever.classList.remove('pulled'), 350);
 
-			const extra  = (Math.random() * 8 + 5) * 2 * Math.PI; // 5~13 바퀴
-			const target = wAngle + extra;
-			const dur    = 3500 + Math.random() * 2000;            // 3.5~5.5 초
+			const idx    = Math.floor(Math.random() * R_COUNT);    // 당첨 칸을 먼저 뽑음
+			const start  = rPos;
+			const target = idx - R_COUNT * 5;                      // 4~6바퀴 (아래로 흐르므로 감소)
+			const over   = 0.2;                                    // 지나쳤다 되돌아오는 칸 수
+			const dur    = 3500 + Math.random() * 2000;            // 3.5~5.5초
+			const back   = 250;                                    // 되돌아오는 시간
 			const t0     = performance.now();
-			const a0     = wAngle;
 
 			(function loop(now) {
-				const p = Math.min((now - t0) / dur, 1);
-				const e = 1 - Math.pow(1 - p, 4);   // ease-out quart
-				wAngle  = a0 + (target - a0) * e;
-				drawArrow(wAngle);
+				const t = Math.max(now - t0, 0);   // 첫 프레임 시각이 t0보다 앞설 수 있음
+				if (t < dur) {
+					rPos = start + (target - over - start) * (1 - Math.pow(1 - t / dur, 3));   // ease-out cubic
+				} else {
+					rPos = target - over * Math.max(1 - (t - dur) / back, 0);
+				}
 
-				if (p < 1) {
+				if (t < dur + back) {
+					drawReel();
 					requestAnimationFrame(loop);
 				} else {
-					wAngle    = target;
-					wSpinning = false;
-					drawArrow(wAngle);
-					btn.disabled    = false;
-					btn.textContent = '돌리기';
-					showWheelResult();
+					rPos = idx;
+					drawReel();
+					hitLine(idx);
 				}
 			})(performance.now());
 		}
 
-		/* ── 결과 표시 (말풍선 모달) ── */
-		function showWheelResult() {
-			const n     = W_ITEMS.length;
-			const slice = (2 * Math.PI) / n;
-			const norm  = ((wAngle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-			const idx   = Math.floor((norm + slice / 2) / slice) % n;   // 칸 중심이 i × slice이므로 반 칸 보정
+		/* 당첨선을 잠깐 반짝인 뒤 결과 표시 */
+		function hitLine(idx) {
+			const line = document.getElementById('reelLine');
+			line.classList.add('hit');
+			setTimeout(() => {
+				line.classList.remove('hit');
+				const btn = document.getElementById('spinBtn');
+				btn.disabled    = false;
+				btn.textContent = '돌리기';
+				rSpinning = false;
+				showReelResult(R_ITEMS[idx]);
+			}, 600);
+		}
 
-			const item = W_ITEMS[idx];
+		/* ── 결과 표시 (말풍선 모달) ── */
+		function showReelResult(item) {
 			document.getElementById('resultBubble').style.setProperty('--bubble', item.color);
-			document.getElementById('resultTag').textContent      = item.label;
-			document.getElementById('resultQuestion').textContent = item.question;
+			document.getElementById('resultQuestion').textContent = item.label;
 
 			new bootstrap.Modal(document.getElementById('resultModal')).show();
 		}
