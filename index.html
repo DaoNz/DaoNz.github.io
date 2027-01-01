@@ -322,8 +322,20 @@
 			document.getElementById('reelStrip').style.transform = `translateY(${-pos / R_ROWS * 100}%)`;
 		}
 
-		/* ── 돌리기 (릴이 위에서 아래로 흐름) ── */
-		function spinReel() {
+		/* ── 키보드 ── 스페이스바·엔터: 무작위, 숫자 1~7: 그 번호 칸에 멈춤 ── */
+		document.addEventListener('keydown', e => {
+			/* 결과 팝업이 떠 있거나, 키를 누르고 있거나, Ctrl+1 같은 브라우저 단축키면 무시 */
+			if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || document.body.classList.contains('modal-open')) return;
+			if (e.key === ' ' || e.key === 'Enter') {
+				e.preventDefault();   // 스페이스바 화면 스크롤 방지
+				spinReel();
+			} else if (/^[1-7]$/.test(e.key)) {
+				spinReel(Number(e.key) - 1);
+			}
+		});
+
+		/* ── 돌리기 (릴이 위에서 아래로 흐름) ── idx: 멈출 칸, 없으면 무작위 ── */
+		function spinReel(idx = Math.floor(Math.random() * R_COUNT)) {
 			if (rSpinning) return;
 			rSpinning = true;
 
@@ -334,7 +346,6 @@
 			lever.classList.add('pulled');
 			setTimeout(() => lever.classList.remove('pulled'), 350);
 
-			const idx    = Math.floor(Math.random() * R_COUNT);    // 당첨 칸을 먼저 뽑음
 			const start  = rPos;
 			const target = idx - R_COUNT * 5;                      // 4~6바퀴 (아래로 흐르므로 감소)
 			const over   = 0.2;                                    // 지나쳤다 되돌아오는 칸 수
